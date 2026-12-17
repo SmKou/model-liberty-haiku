@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water &amp; Jade — Life on the Liangzhu Plain</title>
+<meta name="description" content="A small simulation of daily life in the Liangzhu culture of the lower Yangtze, c. 3300–2300 BCE. Fictional characters, simplified mechanics, historical caveats included.">
+<style>
+  :root{
+    --bg:#1d1a14; --panel:#2a2519; --panel2:#332d1e; --ink:#efe6cf; --muted:#a79c7e;
+    --jade:#7fbfa0; --gold:#d8b25a; --red:#c0664b; --line:#4a4130;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at 20% 0%,#332c1c,#15120d 70%) fixed;color:var(--ink);
+       font-family:Georgia,'Times New Roman',serif;min-height:100vh;line-height:1.55}
+  header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;
+         align-items:baseline;flex-wrap:wrap;gap:8px}
+  h1{font-size:1.35rem;margin:0;letter-spacing:.4px}
+  h1 span{color:var(--jade)}
+  h2{font-size:1.25rem;margin:6px 0 10px}
+  h3{margin:0;font-size:1.1rem}
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+  .disclaimer{font-size:.92rem;color:var(--muted);border-left:3px solid var(--gold);background:#241f14}
+  .disclaimer strong{color:var(--gold)}
+  .tag{display:inline-block;font-size:.75rem;letter-spacing:1px;text-transform:uppercase;color:var(--gold)}
+  .muted{color:var(--muted)}
+  .hidden{display:none!important}
+  button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+         padding:10px 14px;cursor:pointer;text-align:left;width:100%}
+  button:hover:not(:disabled){border-color:var(--gold);background:#3c3524}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:#4b4125;border-color:var(--gold);text-align:center;width:auto;padding:10px 22px}
+  .options{display:grid;gap:10px;margin-top:14px}
+  .options button b{display:block;font-weight:normal;color:var(--ink)}
+  .preview{font-size:.8rem;color:var(--muted);margin-top:4px}
+  .outcome{font-size:1.05rem}
+  .season-msg{color:var(--gold);margin:6px 0}
+  .season-msg.neg{color:var(--red)}
+  .delta{font-size:.9rem;margin:10px 0;color:var(--muted)}
+  .pos{color:var(--jade)} .neg{color:var(--red)}
+  .grid{display:grid;grid-template-columns:270px 1fr;gap:16px}
+  @media(max-width:800px){.grid{grid-template-columns:1fr}}
+  .hud{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:.92rem;margin-bottom:12px}
+  .hud b{color:var(--ink)}
+  .goal{font-size:.9rem;font-style:italic;margin:6px 0 12px}
+  .meter{margin:8px 0}
+  .meter .label{display:flex;justify-content:space-between;font-size:.88rem;color:var(--muted)}
+  .bar{height:8px;background:#15120d;border-radius:4px;overflow:hidden;border:1px solid var(--line);margin-top:2px}
+  .bar>i{display:block;height:100%;background:var(--jade);transition:width .4s}
+  .bar.warn>i{background:var(--red)}
+  hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+  .log{font-size:.9rem;color:var(--muted);max-height:280px;overflow:auto}
+  .log p{margin:6px 0}
+  .chars{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+  .chars button{min-height:170px}
+  .chars button b{display:block;font-size:1.05rem;color:var(--gold);margin-bottom:6px;font-weight:normal}
+  .chars button small{color:var(--muted);display:block;line-height:1.45;margin-top:4px}
+  ul{padding-left:20px}
+  li{margin:4px 0}
+  .review{font-size:.92rem;color:var(--muted);max-height:300px;overflow:auto}
+  .modal-wrap{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;
+              justify-content:center;padding:16px;z-index:10}
+  .modal{max-width:640px;width:100%;background:var(--panel);border:1px solid var(--gold);border-radius:12px;
+         padding:22px;max-height:90vh;overflow:auto}
+  footer{color:var(--muted);font-size:.82rem;text-align:center;padding:22px 20px 30px;line-height:1.5}
+  a{color:var(--jade)}
+  .center{text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Water &amp; Jade <span>·</span> Life on the Liangzhu Plain</h1>
+  <div class="tag">A simulation · lower Yangtze · c. 3300–2300 BCE</div>
+</header>
+
+<main>
+
+  <!-- ============ START ============ -->
+  <section id="screen-start">
+    <div class="card disclaimer">
+      <strong>Accuracy disclaimer.</strong> This is a game, not a history lesson. Archaeology gives us an outline of
+      Liangzhu life: rice paddies, earthen embankments, jade <i>cong</i> and <i>bi</i>, elite burial mounds. It does not give us
+      names, voices, arguments, or the daily events of the people who lived there. <strong>Every character, event and
+      decision in this game is invented.</strong> The numbers (harvest size, flood odds, population, the cost of every choice)
+      are simplified guesses made for play, not measurements. How Liangzhu society was organised, how its water works were
+      managed, and why it declined are all still debated by researchers.
+    </div>
+
+    <div class="card">
+      <h2>Choose who you are</h2>
+      <p class="muted">Everyone in the settlement sees the same floods, harvests and quarrels, but each person measures
+      their life differently. Pick a perspective, then live through fifteen years.</p>
+      <div class="chars" id="charList"></div>
+    </div>
+
+    <div class="card">
+      <h2>How it works</h2>
+      <ul>
+        <li>Each season presents a situation through your character's eyes. Choose one of its responses.</li>
+        <li><b>Spring</b> reveals the year's weather. <b>Summer</b> high water can breach a weak embankment.
+            <b>Autumn</b> brings the harvest, which depends on the bank, the weather and community trust.
+            <b>Winter</b> settles food, births and the year's reckoning.</li>
+        <li>Your personal measure matters as much as the settlement's. Each character's story is judged differently.</li>
+        <li>If the population falls to 8, the settlement scatters. Otherwise you finish after fifteen years, roughly
+            30 minutes of play.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="screen-game" class="hidden">
+    <div class="hud" id="hud"></div>
+    <div class="grid">
+      <aside class="card" id="stats"></aside>
+      <div>
+        <div class="card" id="turnBody"></div>
+        <div class="card">
+          <div class="tag">Chronicle</div>
+          <div class="log" id="log"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ END ============ -->
+  <section id="screen-end" class="hidden"></section>
+
+</main>
+
+<div id="modal" class="modal-wrap hidden"><div class="modal" id="modalBody"></div></div>
+
+<footer>
+  Fictional characters and events · simplified mechanics · historical notes are approximate and contested.<br>
+  Further reading: the Wikipedia article “Liangzhu culture”, and the UNESCO World Heritage listing
+  “Archaeological Ruins of Liangzhu City”.
+</footer>
+
+<script>
+'use strict';
+
+/* ======================= CONSTANTS ======================= */
+const YEARS = 15;
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+const WEATHER = {
+  good:    {label:'Kind rains',    mult:1.15, note:'The paddies drink well.'},
+  normal:  {label:'Ordinary year', mult:1.00, note:'Rain comes and goes as it should.'},
+  drought: {label:'Drought',       mult:0.70, note:'Water is short; the harvest will suffer.'},
+  flood:   {label:'High floods',   mult:0.90, note:'Rivers run high in summer. The bank will be tested.'}
+};
+const CHARS = {
+  ling: {
+    name:'Ling', role:'Paddy household head',
+    blurb:'Your family works a plot of wet rice beside the lake. Pigs, children, an ailing mother-in-law, and a lineage that always wants more labour.',
+    goal:'Keep the family fed and whole.', personalLabel:'Family wellbeing'
+  },
+  bo: {
+    name:'Bo', role:'Embankment gang worker',
+    blurb:'You carry wet clay on a bamboo yoke for the bank crews. Rations are thin, and the bank gives way without warning.',
+    goal:'Survive the bank and earn a better ration.', personalLabel:'Health & standing'
+  },
+  yue: {
+    name:'Yue', role:'Jade carver',
+    blurb:'You work in a lineage workshop with drills, sand and stone that arrives from far away. Your pieces are read by the living and the dead.',
+    goal:'Keep your craft prized and your stone supply steady.', personalLabel:'Craft renown'
+  },
+  heng: {
+    name:'Heng', role:'Lineage elder & ritual keeper',
+    blurb:'You speak for the ancestors at the earthen mound. The living need the rites, but the rites cost grain and hands.',
+    goal:'Keep the lineage honoured and the community bound together.', personalLabel:'Lineage honour'
+  }
+};
+const LABELS = {grain:'Grain', fish:'Fish', pop:'People', dike:'Dike', trust:'Trust', jade:'Jade', prestige:'Prestige'};
+const KEYS = ['grain','fish','pop','dike','trust','jade','prestige','personal'];
+
+/* ======================= CARDS ========================
+   seasons: 0 Spring, 1 Summer, 2 Autumn, 3 Winter
+   who: 'all' or a list of character keys
+   fx keys: grain, fish, pop, dike, trust, jade, prestige, personal (active character),
+            yieldMod (harvest bonus this year), ration (winter consumption multiplier)
+   risk: {p, fx, out} — chance that extra effects and a different outcome apply
+=============================================================== */
+const CARDS = [
+  // ---------- SPRING ----------
+  {id:'seed', title:'The seed store', seasons:[0], who:['all'],
+   text:'Winter ate deeper into the seed rice than anyone admitted. What is left must be used wisely, and the elders are already arguing.',
+   opts:[
+    {label:'Sow the whole seed store now', fx:{grain:-20, yieldMod:0.12, trust:2},
+     out:'The paddies fill with green within weeks. Hope moves faster than work.'},
+    {label:'Keep half in reserve', fx:{grain:-8, personal:-1},
+     out:'A careful choice. Some say the fields are thin, and they are not entirely wrong.',
+     risk:{p:0.2, fx:{trust:-3}, out:'Late rain drowns the thin seedlings. Neighbours mutter about stingy sowing.'}},
+    {label:'Trade jade for extra seed from the hills', req:s=>s.jade>=3, fx:{jade:-3, grain:15, prestige:-1},
+     out:'The uplanders take the jade with polite smiles and deliver the seed a month late.'}
+   ]},
+  {id:'thaw', title:'Meltwater at the bank', seasons:[0], who:['all'],
+   text:'Spring meltwater has gnawed a raw cut into the eastern embankment. The clay is soft, and the gangs are idle.',
+   opts:[
+    {label:'Send the work gangs now', fx:{dike:12, grain:-6, trust:-2},
+     out:'A month of mud to the knees. The bank stands firm, and the gangs eat more than their share.'},
+    {label:'Wait for the water to drop', fx:{},
+     out:'The water drops faster than expected. Nothing gives way.',
+     risk:{p:0.35, fx:{dike:-10, trust:-3}, out:'The soft cut slumps in a storm. The crews rebuild it under worse conditions.'}},
+    {label:'Lay a few stones and hope', fx:{dike:3, grain:-1},
+     out:'A cheap patch. It will need redoing before autumn.'}
+   ]},
+  {id:'spring-rite', title:'The planting rite', seasons:[0], who:['all'],
+   text:'The elder proposes a rite at the mound to ask the ancestors for a good season. Some call it essential. Others call it an expense.',
+   opts:[
+    {label:'Hold the full rite with offerings', fx:{grain:-6, prestige:4, trust:4},
+     out:'Smoke rises from the mound. Everyone stands a little straighter, and no one mentions the grain.'},
+    {label:'Hold a short rite', fx:{grain:-2, prestige:1, trust:1},
+     out:'A brief ceremony and a short prayer. It satisfies most people.'},
+    {label:'Skip it; the fields need hands', fx:{trust:-4, prestige:-3},
+     out:'The fields get the labour. The elders go quiet at the next gathering.'}
+   ]},
+  {id:'uplanders', title:'Refugees from the hills', seasons:[0], who:['all'],
+   text:'A family arrives on a raft with two children and a sack of millet. They say the upland streams have run wrong this year.',
+   opts:[
+    {label:'Take them in as kin', fx:{pop:4, trust:3, grain:-8},
+     out:'The house is crowded, but the children are fed and the newcomers work hard.'},
+    {label:'Take them in as labour only', fx:{pop:4, dike:5, trust:-1},
+     out:'They join the bank crews at once. They are welcome, but not quite family.'},
+    {label:'Send them on to the lake villages', fx:{trust:-3, personal:-1},
+     out:'They leave at dawn. Someone says the spirits will remember.'}
+   ]},
+  {id:'jade-order', title:'A southern order for jade', seasons:[0], who:['yue','heng'],
+   text:'A trader wants six finished pieces by autumn: discs and tube-shaped cong. He offers salt, cloth, and the promise of more stone later.',
+   opts:[
+    {label:'Accept and commit the workshop', fx:{jade:6, grain:-4, personal:4, trust:-2},
+     out:'The workshop hums from dawn to dark. Your hands ache, and the pieces are beautiful.'},
+    {label:'Decline; keep the jade for our own rites', fx:{prestige:2, personal:-1},
+     out:'The trader leaves unhappy. The rites will be richer for it.'},
+    {label:'Trade finished pieces for grain', req:s=>s.jade>=2, fx:{jade:-2, grain:25, personal:-2},
+     out:'The rate is poor, but the granary is fuller than it was.'}
+   ]},
+  {id:'bank-accident', title:'The bank slumps', seasons:[0,2], who:['bo'],
+   text:'A section of the embankment collapses on your gang. Your partner is pinned under wet clay, and the foreman is already shouting about the schedule.',
+   opts:[
+    {label:'Stop and carry him home', fx:{personal:-2, trust:3},
+     out:'The gang rallies around him. The foreman is angry, but says nothing.'},
+    {label:'Keep working; the bank must be finished', fx:{personal:-5, dike:4, trust:-3},
+     out:'Your partner is dragged out later, alive but injured. The bank stands.'}
+   ]},
+  {id:'debt', title:'A debt of seed', seasons:[0], who:['ling'],
+   text:'Last autumn a cousin lent you seed rice. Now they ask for it back, with a little extra for the trouble of waiting.',
+   opts:[
+    {label:'Pay it back in grain', fx:{grain:-10, trust:2, personal:-1},
+     out:'The cousin is gracious, and you are poorer by a few baskets.'},
+    {label:'Argue the terms at the gathering', fx:{trust:-3, personal:1},
+     out:'The argument is loud. The elders settle it in your favour, mostly.',
+     risk:{p:0.3, fx:{grain:-10}, out:'The elders side with your cousin, and the extra grain is taken from the store.'}}
+   ]},
+
+  // ---------- SUMMER ----------
+  {id:'high-water', title:'High water on the lake', seasons:[1], who:['all'],
+   text:'The lake rises through the summer rains. Water sits against the outer embankment and creeps toward the lower houses.',
+   opts:[
+    {label:'Put every hand on the bank', fx:{dike:10, trust:-3, grain:-6},
+     out:'Crews work by torchlight. The bank holds, and so does the village, mostly.',
+     risk:{p:0.15, fx:{personal:-3}, out:'A sudden surge pulls a crew member into the water. He is dragged out, shaken, and the work resumes.'}},
+    {label:'Move the stores and families to the knoll', fx:{grain:-4, trust:2, personal:1},
+     out:'The knoll is crowded, but the children laugh in the dry grass.'},
+    {label:'Leave it to the spirits', fx:{trust:-6, dike:-6, personal:-2},
+     out:'You pray, and the water keeps rising. Next year will be harder.'}
+   ]},
+  {id:'fishing', title:'Fish in the lake', seasons:[1], who:['all'],
+   text:'The lake is full of fish and the nets are whole. But the gangs are short of hands, and the bank still needs care.',
+   opts:[
+    {label:'Fish all summer', fx:{fish:30, dike:-4},
+     out:'Baskets pile up on the shore. The bank is neglected, and everyone knows it.'},
+    {label:'Fish half the season, work half', fx:{fish:15, dike:4},
+     out:'A balanced summer. Nets and clay each get their share.'},
+    {label:'Dike first, fish later', fx:{dike:8, fish:5},
+     out:'Work comes before food, and the fish wait in the lake for autumn.'}
+   ]},
+  {id:'fever', title:'Fever in the lower houses', seasons:[1], who:['all'],
+   text:'Hot days bring a fever that moves from house to house. Several children are already weak.',
+   opts:[
+    {label:'Brew herbs and isolate the sick', fx:{grain:-3, trust:2},
+     out:'The sick sleep apart and the broth goes round. Some recover.',
+     risk:{p:0.3, fx:{pop:-3}, out:'Despite the herbs, the fever takes three before it leaves.'}},
+    {label:'Hold a healing rite', fx:{grain:-5, prestige:2},
+     out:'The shaman drums through the night. The sick are comforted, and some improve.',
+     risk:{p:0.2, fx:{pop:-2}, out:'Not everyone survives the night.'}},
+    {label:'Keep to work; the sick will recover or not', fx:{trust:-4, pop:-2},
+     out:'The work goes on. The fever goes on too.'}
+   ]},
+  {id:'mound', title:'A mound for the elder', seasons:[1], who:['all'],
+   text:'The lineage wants a new earthen mound for a recently dead elder. It will need months of hauled clay and tamped earth.',
+   opts:[
+    {label:'Build the mound in full', fx:{prestige:8, dike:-6, grain:-6, personal:2},
+     out:'The mound rises layer by layer, and the lineage will speak of it for years.'},
+    {label:'Refuse the mound', fx:{prestige:-4, trust:3},
+     out:'The elders complain. The workers are relieved, and say so.'},
+    {label:'Build it smaller; the bank first', fx:{prestige:3, dike:3, grain:-3},
+     out:'A modest mound and a sound bank. Both sides call it a compromise.'}
+   ]},
+  {id:'boundary', title:'A quarrel over a field edge', seasons:[1,2], who:['all'],
+   text:'Two households dispute where one paddy ends and the other begins. Both claim the old stones were moved in the night.',
+   opts:[
+    {label:'Judge by the old markers', fx:{trust:2, personal:1},
+     out:'The judgement is fair. Neither side is happy, but both accept it.'},
+    {label:'Take the disputed strip yourself', fx:{trust:-6, grain:10, personal:2},
+     out:'The strip yields a little extra grain, and a great deal of resentment.'},
+    {label:'Split the harvest between them', fx:{grain:-2, trust:3},
+     out:'A split that both sides grudgingly call wise.'}
+   ]},
+  {id:'lake-feast', title:'A feast across the lake', seasons:[1], who:['heng','yue','ling'],
+   text:'A neighbouring settlement invites your lineage to a summer feast. Gifts are expected, and the finer the gift, the longer it will be talked about.',
+   opts:[
+    {label:'Bring a jade cong', req:s=>s.jade>=2, fx:{jade:-2, prestige:5, grain:-3},
+     out:'The cong is admired across the lake. Its maker is named in every story told that night.'},
+    {label:'Send a basket of grain', fx:{grain:-10, prestige:1},
+     out:'Generous, if not dazzling. The hosts remember the grain.'},
+    {label:'Decline the invitation', fx:{prestige:-2},
+     out:'Your absence is noticed. The lake villages are slower to trade with you.'}
+   ]},
+  {id:'pigs', title:'The sow and her litter', seasons:[1,2], who:['ling'],
+   text:'The sow has farrowed in the lean-to pen. Piglets are the family\'s savings, and the pen fence is half rotten.',
+   opts:[
+    {label:'Feed the sow well and mend the fence', fx:{grain:-5, personal:3},
+     out:'By autumn the litter is sturdy, and the family has something to trade or eat.'},
+    {label:'Let the litter forage at the lake edge', fx:{personal:1, trust:-1},
+     out:'The piglets grow quickly, though some wander toward the neighbours\' plots.',
+     risk:{p:0.4, fx:{personal:-3, trust:-2}, out:'A quarrel breaks out over the rooting pigs.'}}
+   ]},
+  {id:'mound-clay', title:'The clay for the mound', seasons:[1,2], who:['ling'],
+   text:'The lineage marks your lower plot for clay digging. You can give it up, or argue for a different place.',
+   opts:[
+    {label:'Give up the plot', fx:{grain:-8, prestige:2, personal:-2},
+     out:'The clay is dug, and your family eats less this year.'},
+    {label:'Refuse, and argue at the gathering', fx:{trust:-4, personal:2},
+     out:'The argument lasts two days. You keep your field, for now.'}
+   ]},
+  {id:'rival-lineage', title:'A rival lineage eyes your ground', seasons:[1,3], who:['heng'],
+   text:'A rival lineage builds a small platform near your ritual ground. It breaks no rule you know, but it is not a courtesy either.',
+   opts:[
+    {label:'Show them the older rites', fx:{prestige:4, trust:1},
+     out:'They watch and learn, and in the minds of the lake villages the ritual ground is yours.'},
+    {label:'Invite their elder to a shared feast', fx:{grain:-8, prestige:2, trust:2},
+     out:'The rival elder eats well and goes home satisfied, having been seen to be generous.'}
+   ]},
+  {id:'foreman', title:'The foreman\'s offer', seasons:[0,1,2], who:['bo'],
+   text:'The foreman offers you a second ration basket if you keep the gang moving through the night shifts.',
+   opts:[
+    {label:'Accept the extra basket', fx:{grain:-3, personal:4, dike:4, trust:-2},
+     out:'Your arms burn, but your stomach is full. The gang resents you a little.'},
+    {label:'Refuse and keep to your share', fx:{personal:-2, trust:3},
+     out:'The gang sees you stand by them. The foreman is not pleased.'}
+   ]},
+
+  // ---------- AUTUMN ----------
+  {id:'share', title:'Before the cutting', seasons:[2], who:['all'],
+   text:'The rice is ripe. Before the first cut, the question of who will share in the harvest, and how, must be settled.',
+   opts:[
+    {label:'Promise an even share to every household', fx:{trust:6, personal:1},
+     out:'Every house is promised its portion. The lineage looks generous, and it is.'},
+    {label:'Keep a large lineage share', fx:{grain:5, prestige:2, trust:-5},
+     out:'The granary will be richer, and the lower houses grumble quietly.'},
+    {label:'Trade jade for salt and cloth', req:s=>s.jade>=2, fx:{jade:-2, personal:3, prestige:1},
+     out:'Salt and cloth arrive by boat. Everyone wants to touch the cloth.'}
+   ]},
+  {id:'rats', title:'Rats in the low granary', seasons:[2,3], who:['all'],
+   text:'Rats have found the low granary, and a broken basket has spilled grain across the floor.',
+   opts:[
+    {label:'Set traps and guard it nightly', fx:{grain:-2, personal:1},
+     out:'Several rats end in the traps. The rest find other places to hide.'},
+    {label:'Ignore it until spring', fx:{grain:-10},
+     out:'By the cold month the floor is grey with droppings, and a good part of the store is gone.'}
+   ]},
+  {id:'inspection', title:'The autumn walk', seasons:[2], who:['all'],
+   text:'The autumn walk along the embankment shows cracks and soft spots. Repairs now are cheaper than repairs after a flood.',
+   opts:[
+    {label:'Repair now, properly', fx:{dike:8, grain:-5, personal:1},
+     out:'The crews work through the cool days, and the bank is sound.'},
+    {label:'Patch lightly', fx:{dike:3, grain:-1},
+     out:'It will do until spring, or perhaps not.'},
+    {label:'Write it down for next spring', fx:{},
+     out:'The cracks are tallied on a bone plaque for later.',
+     risk:{p:0.5, fx:{dike:-6}, out:'The winter rain finds the cracks you did not patch.'}}
+   ]},
+  {id:'surge', title:'Wind from the sea', seasons:[2], who:['all'],
+   text:'A storm drives water over the low fields. The lower paddies will flood unless someone acts tonight.',
+   opts:[
+    {label:'Open the sluices and drain', fx:{grain:-8, dike:-2},
+     out:'The fields drain, though some seedlings are lost to the mud.'},
+    {label:'Hold the line with stones', fx:{dike:3, grain:-4, personal:-1},
+     out:'Men carry stone through the night. The lower fields are saved.'},
+    {label:'Retreat to the knolls with the stores', fx:{grain:-10, trust:-3},
+     out:'The stores survive, but the fields lie under water for days.'}
+   ]},
+  {id:'wedding', title:'A match among the lower houses', seasons:[2], who:['all'],
+   text:'Two families of the lower houses propose a marriage. It will bring new hands into one household, and it will cost a feast.',
+   opts:[
+    {label:'Bless it with a feast', fx:{grain:-6, trust:5, pop:2},
+     out:'Music, noise and millet beer. The couple moves into a new house before spring.'},
+    {label:'Delay it for a year', fx:{trust:-2},
+     out:'The families accept the delay with stiff faces.'}
+   ]},
+  {id:'far-jade', title:'Stone from the far quarry', seasons:[2], who:['yue','heng'],
+   text:'A trader brings stone from a distant quarry. Its quality is uncertain, and its price is high.',
+   opts:[
+    {label:'Buy it at the trader\'s price', fx:{grain:-12, jade:3, personal:2},
+     out:'The stone is fine, and the workshop rejoices, though the granary does not.'},
+    {label:'Use the local stone', fx:{jade:1, personal:-1},
+     out:'The local stone is coarser. Your pieces are a little plainer.'},
+    {label:'Test a sample before deciding', fx:{jade:2, personal:1},
+     out:'A sliver is cut and polished. The grain is good, and you buy half.'}
+   ]},
+  {id:'rival-carver', title:'A rival claims your design', seasons:[2,3], who:['yue'],
+   text:'Another carver at the next workshop has made a cong with your spiral motif. People are already calling it his.',
+   opts:[
+    {label:'Confront him with your finished piece', fx:{prestige:1, personal:2},
+     out:'Your piece speaks for itself. The argument ends in grudging silence.'},
+    {label:'Let it go', fx:{personal:-2},
+     out:'You keep working. The design now belongs to everyone, and so to nobody.'}
+   ]},
+
+  // ---------- WINTER ----------
+  {id:'cold', title:'The cold month', seasons:[3], who:['all'],
+   text:'Frost sits on the fields. Stores must last until spring, and fuel for the hearths is short.',
+   opts:[
+    {label:'Ration strictly through the cold', fx:{trust:-4, ration:0.8},
+     out:'Bellies are empty and tempers short, but the stores last longer.'},
+    {label:'Feed everyone fully', fx:{trust:4},
+     out:'Warm food and warm hearths. The stores will feel it by spring.'}
+   ]},
+  {id:'carving', title:'Long nights in the workshop', seasons:[3], who:['yue','heng'],
+   text:'The workshop has the whole winter to work. Some ask for many simple pieces for trade; others want fewer, finer ones for the rites.',
+   opts:[
+    {label:'Mass-produce simple pieces', fx:{jade:4, prestige:-1},
+     out:'Discs and tubes pile up in baskets. They sell readily, if not admiringly.'},
+    {label:'Make fine pieces', fx:{jade:2, prestige:4, personal:3},
+     out:'Each piece is slow and perfect. The elders keep them near the mound.'},
+    {label:'Teach the apprentices', fx:{jade:1, trust:2, personal:2},
+     out:'The young ones learn to hold the drill. Your hands are tired, and you are proud.'}
+   ]},
+  {id:'story', title:'The old woman\'s flood', seasons:[3], who:['all'],
+   text:'An old woman tells again of the year the water took the lower houses. The children look bored. Some adults do not.',
+   opts:[
+    {label:'Let her retell the lesson at the rite', fx:{trust:3, prestige:2},
+     out:'The story is repeated to the young at the hearth. There are nods around the fire.'},
+    {label:'Tell her to stop; the young need work', fx:{trust:-2, personal:-1},
+     out:'The story ends mid-sentence. Some remember it anyway.'}
+   ]},
+  {id:'birth', title:'A child is born', seasons:[3], who:['all'],
+   text:'A baby is born in a fisher\'s house, healthy and loud. The family asks how the lineage will mark the day.',
+   opts:[
+    {label:'Celebrate with a feast', fx:{pop:2, grain:-2, trust:2},
+     out:'Mother and child eat well, and the house fills with neighbours.'},
+    {label:'Sacrifice a pig to the ancestors', fx:{pop:1, prestige:2, grain:-4},
+     out:'The ancestors are thanked in smoke. The family is pleased, if quieter.'}
+   ]},
+  {id:'levy', title:'The lineage levy', seasons:[3], who:['all'],
+   text:'The lineage calls for men from every house to finish the mound\'s last tier. It is the cold season, and the work is heavy.',
+   opts:[
+    {label:'Send two men from each house', fx:{personal:-3, trust:-3, prestige:3},
+     out:'The mound is finished before the thaw. The men come home quiet and cold.'},
+    {label:'Pay the levy in grain', fx:{grain:-12, trust:1},
+     out:'The grain is handed over at the mound. The elders accept it, and the granary is lighter.'},
+    {label:'Negotiate fewer men', fx:{trust:1, prestige:-1, personal:1},
+     out:'A compromise that leaves both sides partly satisfied.'}
+   ]},
+  {id:'bo-rations', title:'Hunger in the gang', seasons:[3], who:['bo'],
+   text:'The gang basket is short again. The foreman blames the store-keepers, the store-keepers blame the weather, and the men look to you to say something.',
+   opts:[
+    {label:'Speak for the gang at the mound', fx:{trust:4, grain:-3, personal:-2},
+     out:'Your voice carries across the frozen yard. The foreman frowns, and the basket grows a little.'},
+    {label:'Stay quiet and eat what you have', fx:{trust:-4, personal:1},
+     out:'Your bowl is full, and everyone else notices.'}
+   ]}
+];
+
+/* ======================= END-GAME FLAVOUR ======================= */
+const ENDINGS = {
+  ling:{hi:'Your children grew up with full bowls and a pig in the pen. The lineage remembers your family as the ones who kept faith.',
+        lo:'Your family survived, but the children remember the hungry winters more clearly than the good harvests.'},
+  bo:  {hi:'Your name is spoken at the mound as a man who held the bank. Your back still aches each cold morning.',
+        lo:'You carried clay for years. The bank took some of your friends, and nearly took you.'},
+  yue: {hi:'Your cong pieces travel to places you will never see. Someone will copy your spiral long after you are gone.',
+        lo:'The workshop slowly lost its stone and its patrons. You still carve, but for fewer hands.'},
+  heng:{hi:'The mound grew higher, and the ancestors seemed to listen. It is your voice the young remember.',
+        lo:'The rites grew thinner each year. The lineage still respects you, but no longer follows you.'}
+};
+
+/* ======================= STATE ======================= */
+let G = null;
+const $ = id => document.getElementById(id);
+
+function rollWeather(){
+  const r = Math.random();
+  return r < 0.25 ? 'good' : r < 0.60 ? 'normal' : r < 0.75 ? 'drought' : 'flood';
+}
+
+function newGame(who){
+  G = {
+    who, year:1, season:0,
+    grain:120, fish:40, pop:48, dike:70, trust:60, jade:10, prestige:25, personal:50,
+    weather:rollWeather(), yieldMod:0, ration:1, lastHarvest:0,
+    used:new Set(), yearLog:[], chronicle:[], deathsTotal:0,
+    card:null, over:null, phase:'choose'
+  };
+}
+
+function clampAll(){
+  const c = (v,lo,hi) => Math.min(hi, Math.max(lo, v));
+  G.grain    = Math.max(0, Math.round(G.grain));
+  G.fish     = Math.max(0, Math.round(G.fish));
+  G.pop      = Math.max(0, Math.round(G.pop));
+  G.jade     = Math.max(0, Math.round(G.jade));
+  G.dike     = c(G.dike, 0, 100);
+  G.trust    = c(G.trust, 0, 100);
+  G.prestige = c(G.prestige, 0, 100);
+  G.personal = c(G.personal, 0, 100);
+}
+
+function snap(){ const s = {}; KEYS.forEach(k => s[k] = G[k]); return s; }
+function diffSnap(before){
+  const out = [];
+  KEYS.forEach(k => { const v = Math.round(G[k] - before[k]); if (v) out.push([k, v]); });
+  return out;
+}
+
+function applyFx(fx){
+  for (const k in fx){
+    if (k === 'ration') G.ration = fx[k];
+    else if (k === 'yieldMod') G.yieldMod += fx[k];
+    else G[k] += fx[k];
+  }
+  clampAll();
+}
+
+function labelOf(k){ return k === 'personal' ? CHARS[G.who].personalLabel : LABELS[k]; }
+
+/* ======================= SEASON PROCESSING ======================= */
+function endSeason(season){
+  const msgs = [];
+
+  // Summer: high water and the embankment
+  if (season === 1 && G.weather === 'flood'){
+    if (G.dike >= 60){
+      G.dike -= 3;
+      msgs.push('High water tops the outer bank, but the embankment holds.');
+    } else if (G.dike >= 35){
+      G.grain -= 15; G.dike -= 8; G.trust -= 3;
+      msgs.push('Water breaches the low fields. Silt buries seedlings, and the bank is cut in two places.');
+    } else if (Math.random() < 0.6){
+      const dead = 2 + Math.floor(Math.random() * 4);
+      G.pop -= dead; G.grain -= 25; G.dike -= 15; G.trust -= 8; G.personal -= 5;
+      G.deathsTotal += dead;
+      msgs.push(`The bank gives way in the night. ${dead} people are lost to the flood.`);
+    } else {
+      G.grain -= 15; G.dike -= 6;
+      msgs.push('The bank barely holds, but the fields are lost under silt.');
+    }
+  }
+
+  // Autumn: harvest
+  if (season === 2){
+    const wm = WEATHER[G.weather].mult;
+    const h = Math.round((100 + G.dike * 0.5) * wm * (1 + G.yieldMod) * (0.8 + 0.2 * G.trust / 100));
+    G.grain += h; G.lastHarvest = h; G.yieldMod = 0;
+    msgs.push(`Harvest: ${h} baskets of rice are cut and carried to the granary.`);
+  }
+
+  // Every season: people eat (grain first, then fish)
+  const need = Math.round(G.pop * 0.72 * (season === 3 ? G.ration : 1));
+  let deficit = need;
+  const useG = Math.min(G.grain, deficit); G.grain -= useG; deficit -= useG;
+  const useF = Math.min(G.fish, deficit);  G.fish  -= useF; deficit -= useF;
+  if (deficit > 0){
+    const dead = Math.min(G.pop, Math.ceil(deficit / 5));
+    G.pop -= dead; G.deathsTotal += dead; G.trust -= 5; G.personal -= 4;
+    msgs.push(`Hunger. The stores ran short, and ${dead} ${dead === 1 ? 'person' : 'people'} did not see the spring.`);
+  }
+
+  // Silt and wear
+  G.dike -= 1;
+
+  // Winter: rations end, and births if the stores are rich
+  if (season === 3){
+    G.ration = 1;
+    if (G.grain + G.fish > G.pop * 4 && Math.random() < 0.6){
+      const b = Math.random() < 0.3 ? 2 : 1;
+      G.pop += b;
+      msgs.push(`Children are born in the cold month: ${b} new ${b === 1 ? 'life' : 'lives'} for the houses.`);
+    }
+  }
+
+  clampAll();
+  return msgs;
+}
+
+/* ======================= TURN FLOW ======================= */
+function pickCard(){
+  const forWho = c => c.who.includes('all') || c.who.includes(G.who);
+  const forSeason = c => c.seasons.includes(G.season);
+  let pool = CARDS.filter(c => forSeason(c) && forWho(c) && !G.used.has(c.id));
+  if (!pool.length){
+    CARDS.filter(forSeason).forEach(c => G.used.delete(c.id));   // recycle this season's cards
+    pool = CARDS.filter(c => forSeason(c) && forWho(c));
+  }
+  if (!pool.length) pool = CARDS.filter(forWho);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function fmtFx(fx, risk){
+  const parts = [];
+  for (const k in fx){
+    const v = fx[k];
+    if (k === 'ration') parts.push(`winter rations ×${v}`);
+    else if (k === 'yieldMod') parts.push(`harvest ${v > 0 ? '+' : ''}${Math.round(v * 100)}%`);
+    else parts.push(`${labelOf(k).toLowerCase()} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
+  }
+  if (risk) parts.push('may go wrong');
+  return parts.length ? parts.join(' · ') : 'no immediate cost';
+}
+
+function renderHud(){
+  const w = WEATHER[G.weather];
+  $('hud').innerHTML =
+    `<span>Year <b>${G.year}</b> of ${YEARS}</span>
+     <span>Season <b>${SEASONS[G.season]}</b></span>
+     <span>Weather <b>${w.label}</b> — ${w.note}</span>`;
+}
+
+function renderStats(){
+  const c = CHARS[G.who];
+  const warn = (v, t) => v < t ? 'warn' : '';
+  const meter = (label, val, max, cls) => {
+    const pct = Math.max(0, Math.min(100, val / max * 100));
+    return `<div class="meter"><div class="label"><span>${label}</span><span>${val}</span></div>
+            <div class="bar ${cls}"><i style="width:${pct}%"></i></div></div>`;
+  };
+  $('stats').innerHTML = `
+    <div class="tag">You are</div>
+    <h3>${c.name}</h3>
+    <div class="muted">${c.role}</div>
+    <p class="goal">${c.goal}</p>
+    ${meter('Grain', G.grain, 250, warn(G.grain, 40))}
+    ${meter('Fish', G.fish, 100, '')}
+    ${meter('People', G.pop, 80, warn(G.pop, 15))}
+    ${meter('Dike integrity', G.dike, 100, warn(G.dike, 40))}
+    ${meter('Community trust', G.trust, 100, warn(G.trust, 35))}
+    ${meter('Jade stock', G.jade, 30, '')}
+    ${meter('Prestige', G.prestige, 100, '')}
+    <hr>
+    ${meter(c.personalLabel, G.personal, 100, warn(G.personal, 25))}`;
+}
+
+function renderLog(){
+  $('log').innerHTML = G.chronicle.slice(0, 14)
+    .map(e => `<p><span class="tag">${e.stamp}</span> ${e.text}</p>`).join('');
+}
+
+function renderTurn(){
+  G.card = pickCard();
+  G.phase = 'choose';
+  const c = G.card;
+  $('turnBody').innerHTML = `
+    <div class="tag">${SEASONS[G.season]} · Year ${G.year} of ${YEARS}</div>
+    <h2>${c.title}</h2>
+    <p>${c.text}</p>
+    <div class="options">
+      ${c.opts.map((o, i) => {
+        const ok = !o.req || o.req(G);
+        return `<button data-i="${i}" ${ok ? '' : 'disabled'}>
+                  <b>${o.label}</b>
+                  <div class="preview">${fmtFx(o.fx, o.risk)}</div>
+                </button>`;
+      }).join('')}
+    </div>`;
+  renderHud();
+}
+
+function choose(i){
+  if (G.phase !== 'choose') return;
+  const card = G.card, opt = card.opts[i];
+  const before = snap();
+  const fx = Object.assign({}, opt.fx);
+  let out = opt.out;
+  if (opt.risk && Math.random() < opt.risk.p){
+    for (const k in opt.risk.fx) fx[k] = (fx[k] || 0) + opt.risk.fx[k];
+    out = opt.risk.out;
+  }
+  applyFx(fx);
+  G.used.add(card.id);
+  const msgs = endSeason(G.season);
+  if (G.pop <= 8) G.over = 'collapse';
+  const changes = diffSnap(before);
+
+  const stamp = `Y${G.year} ${SEASONS[G.season]}`;
+  G.chronicle.unshift({stamp, text: out});
+  G.yearLog.push(`${SEASONS[G.season]}: ${out}`);
+  msgs.forEach(m => G.yearLog.push(m));
+
+  G.phase = 'outcome';
+  renderStats();
+  renderLog();
+  renderOutcome(out, changes, msgs);
+}
+
+function renderOutcome(out, changes, msgs){
+  const fmt = changes.map(([k, v]) =>
+    `<span class="${v > 0 ? 'pos' : 'neg'}">${labelOf(k)} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join(' · ');
+  $('turnBody').innerHTML = `
+    <div class="tag">${SEASONS[G.season]} · Year ${G.year}</div>
+    <h2>${G.card.title}</h2>
+    <p class="outcome">${out}</p>
+    ${msgs.map(m => `<p class="season-msg">${m}</p>`).join('')}
+    ${G.over ? '<p class="season-msg neg">The settlement can no longer hold together.</p>' : ''}
+    <div class="delta">${fmt || 'No visible change.'}</div>
+    <div class="options">
+      <button class="primary" data-cont="1">${G.over ? 'See what became of you' : 'Continue'}</button>
+    </div>`;
+  renderHud();
+}
+
+function onContinue(){
+  if (G.over) return endGame();
+  if (G.season < 3){
+    G.season++;
+    renderStats();
+    renderTurn();
+    return;
+  }
+  showAnnual();
+}
+
+function showAnnual(){
+  const last = G.year >= YEARS;
+  $('modalBody').innerHTML = `
+    <div class="tag">End of year ${G.year}</div>
+    <h2>${last ? 'The fifteenth year closes' : 'The year in review'}</h2>
+    <p>Harvest: <b>${G.lastHarvest}</b> baskets · People: <b>${G.pop}</b> · Grain in store: <b>${G.grain}</b> · Fish: <b>${G.fish}</b></p>
+    <ul class="review">${G.yearLog.map(l => `<li>${l}</li>`).join('') || '<li>A quiet year.</li>'}</ul>
+    <p style="margin-top:14px"><button class="primary" data-next="1">${last ? 'See the verdict' : 'Begin the next year'}</button></p>`;
+  $('modal').classList.remove('hidden');
+}
+
+function nextYear(){
+  $('modal').classList.add('hidden');
+  G.yearLog = [];
+  G.year++;
+  if (G.year > YEARS){ endGame(); return; }
+  G.season = 0;
+  G.weather = rollWeather();
+  renderStats();
+  renderTurn();
+  renderLog();
+}
+
+/* ======================= END ======================= */
+function endGame(){
+  $('modal').classList.add('hidden');
+  const collapsed = G.over === 'collapse';
+  const score = Math.round(G.pop * 2 + G.dike * 0.8 + G.trust * 0.8 + G.prestige * 0.5 +
+                           G.jade * 2 + (G.grain + G.fish) * 0.2 + G.personal * 1.5);
+  let verdict;
+  if (collapsed)      verdict = ['The settlement scatters', 'The bank failed or the stores ran out, and the lower houses walked up into the hills. The records of this settlement end here, and so does your story.'];
+  else if (score >= 390) verdict = ['Flourishing', 'The bank held, the granary stayed full, and the lineage still gathers at the mound.'];
+  else if (score >= 300) verdict = ['Enduring', 'Hard years and good years in turn. The settlement is still here, and that is the achievement.'];
+  else if (score >= 220) verdict = ['Struggling', 'You kept the community together, but barely. Several households have left for the hills.'];
+  else                   verdict = ['Fragile', 'The settlement survives on thin margins. Another bad flood would end it.'];
+
+  const endLine = ENDINGS[G.who][G.personal >= 60 ? 'hi' : 'lo'];
+  $('screen-end').innerHTML = `
+    <div class="card">
+      <div class="tag">${collapsed ? 'Collapse in year ' + G.year : 'After ' + YEARS + ' years'}</div>
+      <h2>${verdict[0]}</h2>
+      <p>${verdict[1]}</p>
+      <p><i>${endLine}</i></p>
+      <p class="muted">Final settlement: ${G.pop} people · dike ${G.dike} · trust ${G.trust} · grain ${G.grain} ·
+         jade ${G.jade} · prestige ${G.prestige} · ${CHARS[G.who].personalLabel} ${G.personal}.
+         Game score ${score}. The score is a rough measure for play, not a historical one.</p>
+    </div>
+    <div class="card disclaimer">
+      <strong>What the real Liangzhu was like.</strong> Liangzhu culture (c. 3300–2300 BCE, around the lower Yangtze near
+      modern Hangzhou) is known for paddy rice, jade ritual objects such as the <i>cong</i> and <i>bi</i>, elite earthen mounds,
+      and some of the earliest large-scale water-control works known in East Asia. It left no deciphered writing. Its decline
+      around 2300 BCE is debated: prolonged flooding, climate change, and social or political fragmentation have all been
+      proposed, and none is settled. Much of what this game shows about daily life is reconstructed from burials, settlement
+      remains and objects, and some of it is guesswork.
+    </div>
+    <div class="card disclaimer">
+      <strong>Accuracy disclaimer.</strong> Characters, households, dialogue, quarrels and events are invented. Mechanics
+      (harvest, flood odds, births, deaths, scoring) are simplified for play and do not model the real past. Please read
+      the professional literature before quoting any of this as fact.
+    </div>
+    <div class="center"><button class="primary" id="replay">Play again</button></div>`;
+  showScreen('screen-end');
+}
+
+function showScreen(id){
+  ['screen-start', 'screen-game', 'screen-end'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+}
+
+/* ======================= WIRING ======================= */
+$('charList').innerHTML = Object.keys(CHARS).map(k => {
+  const c = CHARS[k];
+  return `<button data-char="${k}"><b>${c.name} — ${c.role}</b>
+          <small>${c.blurb}</small><small><i>Goal: ${c.goal}</i></small></button>`;
+}).join('');
+
+$('charList').addEventListener('click', e => {
+  const b = e.target.closest('[data-char]');
+  if (!b) return;
+  newGame(b.dataset.char);
+  showScreen('screen-game');
+  renderStats();
+  renderTurn();
+  renderLog();
+});
+
+$('turnBody').addEventListener('click', e => {
+  const opt = e.target.closest('[data-i]');
+  if (opt) return choose(Number(opt.dataset.i));
+  if (e.target.closest('[data-cont]')) onContinue();
+});
+
+$('modal').addEventListener('click', e => {
+  if (e.target.closest('[data-next]')) nextYear();
+});
+
+$('screen-end').addEventListener('click', e => {
+  if (e.target.closest('#replay')) showScreen('screen-start');
+});
+</script>
+</body>
+</html>
