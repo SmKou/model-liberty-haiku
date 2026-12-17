@@ -1,5 +1,8 @@
 # Model Liberties: Haiku
 
+Model: Haiku 5.5 Medium
+Date: 12.17.2026
+
 ### Prompt
 
 Pick a poorly known ancient civilization older than 1000 BCE and create a small simulation game of what it might have been like to live in those times. Consider multiple perspectives or characters to play. It'll be hosted on Github Pages and preferably would keep a player entertained for half an hour. Don't forget a disclaimer about its accuracy.
